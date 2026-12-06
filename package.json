@@ -32,7 +32,7 @@
     "ejs": "^3.1.10",
     "hapi-i18n": "^3.0.1",
     "mongodb": "^6.21.0",
-    "nodemailer": "^8.0.7",
+    "nodemailer": "^10.6.3",
     "openpgp": "^5.11.3",
     "winston": "^3.19.0",
     "winston-syslog": "^2.7.1"
