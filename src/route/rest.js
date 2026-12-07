@@ -50,12 +50,34 @@ class REST {
       return this.verifyRemove(request, h);
     }
     // do READ if no 'op' provided
-    const {keyId, fingerprint, email} = request.query;
+    return this._read(request.query, request, h);
+  }
+
+  /**
+   * Public key query via http POST with the parameters in the request body,
+   * so that an email address does not appear in the URL
+   * @param {Object} request - hapi request object
+   * @param {Object} h - hapi response toolkit
+   */
+  async lookup(request, h) {
+    return this._read(this._params(request.payload), request, h);
+  }
+
+  async _read({keyId, fingerprint, email}, request, h) {
     if (!keyId && !fingerprint && ! email ||
         keyId && !util.isKeyId(keyId) || fingerprint && !util.isFingerPrint(fingerprint) || email && !util.isEmail(email)) {
       return Boom.badRequest('Missing parameter: keyId, fingerprint or email.');
     }
     return h.response(await this._publicKey.get({keyId, fingerprint, email, i18n: request.i18n}));
+  }
+
+  /**
+   * Request body as parameter object; anything other than a plain object yields no parameters
+   * @param  {*} payload - parsed request body
+   * @return {Object}
+   */
+  _params(payload) {
+    return payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
   }
 
   /**
@@ -80,11 +102,26 @@ class REST {
    * @param {Object} h - hapi response toolkit
    */
   async remove(request, h) {
-    const {keyId, email} = request.query;
-    const origin  = util.origin(this._baseUrl);
-    if (!util.isKeyId(keyId) && !util.isEmail(email)) {
+    return this._requestRemove(request.query, request, h);
+  }
+
+  /**
+   * Request public key removal via http POST with the parameters in the request body,
+   * so that an email address does not appear in the URL
+   * @param {Object} request - hapi request object
+   * @param {Object} h - hapi response toolkit
+   */
+  async removeByBody(request, h) {
+    return this._requestRemove(this._params(request.payload), request, h);
+  }
+
+  async _requestRemove({keyId, email}, request, h) {
+    // every given parameter must be valid: an invalid email must not fall back to keyId,
+    // which would flag all user IDs of the key
+    if (!keyId && !email || keyId && !util.isKeyId(keyId) || email && !util.isEmail(email)) {
       throw Boom.badRequest('Invalid parameter keyId or email');
     }
+    const origin  = util.origin(this._baseUrl);
     await this._publicKey.requestRemove({keyId, email, origin, i18n: request.i18n});
     return h.response('Check your inbox to verify the removal of your email address.').code(200);
   }
@@ -143,6 +180,21 @@ exports.plugin = {
       method: 'DELETE',
       path: '/api/v1/key',
       handler: rest.remove,
+      options: routeOptions
+    });
+
+    // same as GET and DELETE, with the parameters in the request body
+    server.route({
+      method: 'POST',
+      path: '/api/v1/key/lookup',
+      handler: rest.lookup,
+      options: routeOptions
+    });
+
+    server.route({
+      method: 'POST',
+      path: '/api/v1/key/remove',
+      handler: rest.removeByBody,
       options: routeOptions
     });
   }

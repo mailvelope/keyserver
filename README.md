@@ -79,6 +79,15 @@ GET /api/v1/key?fingerprint=e3317db04d3958fd5f662c37b8e4105cc9dedc77
 GET /api/v1/key?email=user@example.com
 ```
 
+#### With the parameters in the request body
+
+To keep an email address out of the URL (and out of access logs), send the same parameters (`keyId`, `fingerprint` or `email`) as JSON:
+
+```
+POST /api/v1/key/lookup
+{"email": "user@example.com"}
+```
+
 #### Payload (JSON):
 
 ```json
@@ -147,6 +156,13 @@ GET /api/v1/key?op=verify&keyId=b8e4105cc9dedc77&nonce=6a314915c09368224b11df0fe
 
 ```
 DELETE /api/v1/key?keyId=b8e4105cc9dedc77 OR ?email=user@example.com
+```
+
+Or with the parameters in the request body, so that the email address is not part of the URL:
+
+```
+POST /api/v1/key/remove
+{"email": "user@example.com"}
 ```
 
 ### Verify key removal (via link in email)

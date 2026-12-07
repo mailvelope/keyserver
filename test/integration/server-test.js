@@ -210,6 +210,124 @@ describe('Key Server Integration Tests', function() {
       });
     });
 
+    describe('POST /api/v1/key/lookup', () => {
+      beforeEach(done => {
+        request(app.info.uri)
+        .post('/api/v1/key')
+        .send({publicKeyArmored})
+        .expect(200)
+        .end(done);
+      });
+
+      it('should return 404 for a not yet verified key', done => {
+        request(app.info.uri)
+        .post('/api/v1/key/lookup')
+        .send({email: primaryEmail})
+        .expect(404)
+        .end(done);
+      });
+
+      describe('Verified', () => {
+        beforeEach(done => {
+          request(app.info.uri)
+          .get(`/api/v1/key?op=verify&keyId=${emailParams.keyId}&nonce=${emailParams.nonce}`)
+          .expect(200)
+          .end(done);
+        });
+
+        it('should return 200 and get key by email address', done => {
+          request(app.info.uri)
+          .post('/api/v1/key/lookup')
+          .send({email: primaryEmail})
+          .expect(200)
+          .expect(res => {
+            expect(res.body.fingerprint).to.equal(fingerprint.toLowerCase());
+          })
+          .end(done);
+        });
+
+        it('should return 200 and get key by fingerprint', done => {
+          request(app.info.uri)
+          .post('/api/v1/key/lookup')
+          .send({fingerprint})
+          .expect(200)
+          .end(done);
+        });
+
+        it('should return 400 for missing params', done => {
+          request(app.info.uri)
+          .post('/api/v1/key/lookup')
+          .expect(400)
+          .end(done);
+        });
+
+        it('should return 400 for a non-string email', done => {
+          request(app.info.uri)
+          .post('/api/v1/key/lookup')
+          .send({email: {$ne: null}})
+          .expect(400)
+          .end(done);
+        });
+
+        it('should return 404 for unknown email address', done => {
+          request(app.info.uri)
+          .post('/api/v1/key/lookup')
+          .send({email: 'a@foo.com'})
+          .expect(404)
+          .end(done);
+        });
+      });
+    });
+
+    describe('POST /api/v1/key/remove', () => {
+      beforeEach(done => {
+        request(app.info.uri)
+        .post('/api/v1/key')
+        .send({publicKeyArmored})
+        .expect(200)
+        .end(done);
+      });
+
+      it('should return 200 for email address', done => {
+        request(app.info.uri)
+        .post('/api/v1/key/remove')
+        .send({email: primaryEmail})
+        .expect(200)
+        .end(done);
+      });
+
+      it('should return 400 for missing params', done => {
+        request(app.info.uri)
+        .post('/api/v1/key/remove')
+        .expect(400)
+        .end(done);
+      });
+
+      it('should return 400 for an invalid email next to a valid key id', done => {
+        request(app.info.uri)
+        .post('/api/v1/key/remove')
+        .send({email: 'foo', keyId: emailParams.keyId})
+        .expect(400)
+        .end(done);
+      });
+
+      it('should return 400 for a non-string key id', done => {
+        request(app.info.uri)
+        .post('/api/v1/key/remove')
+        .send({keyId: {$ne: null}})
+        .expect(400)
+        .end(done);
+      });
+
+      it('should return 404 for unknown email address', done => {
+        request(app.info.uri)
+        .post('/api/v1/key/remove')
+        .send({email: 'a@foo.com'})
+        .expect(404)
+        .end(done);
+      });
+    });
+
     describe('GET /api/v1/key?op=verifyRemove', () => {
       beforeEach(done => {
         request(app.info.uri)
