@@ -32,7 +32,8 @@ jobs:
     needs: test
 
     runs-on: ubuntu-latest
-    if: github.event_name == 'push'
+    # Only mailvelope/keyserver publishes images, forks and copies do not.
+    if: github.event_name == 'push' && github.repository == 'mailvelope/keyserver'
 
     steps:
       - uses: actions/checkout@v4
