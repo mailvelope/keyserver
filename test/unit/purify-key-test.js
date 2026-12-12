@@ -282,6 +282,12 @@ describe('Purify Key Unit Tests', () => {
       expect(email).to.equal('demo@mailvelope.com');
     });
 
+    it('should map the domain of the email address to its A-label', async () => {
+      const userID = {userID: 'Demo <demo@BÜCHER.de>', name: 'Demo', email: 'demo@BÜCHER.de'};
+      const {email} = purify.parseUserID(userID);
+      expect(email).to.equal('demo@xn--bcher-kva.de');
+    });
+
     it('should return name if existent', async () => {
       const userID = {name: 'Demo'};
       const {name, email} = purify.parseUserID(userID);

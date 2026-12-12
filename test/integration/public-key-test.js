@@ -115,6 +115,39 @@ describe('Public Key Integration Tests', function() {
     });
   });
 
+  describe('key with two user IDs for the same email address', () => {
+    let sameEmailKeyArmored;
+
+    beforeEach(async () => {
+      ({publicKey: sameEmailKeyArmored} = await openpgp.generateKey({
+        userIDs: [{name: 'First', email: 'Demo@example.com'}, {name: 'Second', email: 'demo@example.com'}]
+      }));
+    });
+
+    it('should store one user ID and send one verification email', async () => {
+      await publicKey.put({emails: [], publicKeyArmored: sameEmailKeyArmored, origin, i18n});
+      expect(mailsSent.length).to.equal(1);
+      const {userIds} = await mongo.get({'userIds.email': 'demo@example.com'}, DB_TYPE);
+      expect(userIds.length).to.equal(1);
+    });
+
+    it('should accept the email address in the emails list', async () => {
+      await publicKey.put({emails: ['demo@example.com'], publicKeyArmored: sameEmailKeyArmored, origin, i18n});
+      expect(mailsSent.length).to.equal(1);
+    });
+  });
+
+  describe('email address with Unicode domain', () => {
+    it('should send to, store and find the address with the domain as A-label', async () => {
+      const unicodeKeyArmored = require('fs').readFileSync(`${__dirname}/../fixtures/key7.asc`, 'utf8');
+      await publicKey.put({emails: ['demo@bücher.example'], publicKeyArmored: unicodeKeyArmored, origin, i18n});
+      expect(mailsSent[0].to).to.equal('demo@xn--bcher-kva.example');
+      await publicKey.verify(mailsSent[0].params);
+      const key = await publicKey.get({email: 'demo@xn--bcher-kva.example', i18n});
+      expect(key.userIds).to.deep.equal([{name: 'Demo', email: 'demo@xn--bcher-kva.example', verified: true}]);
+    });
+  });
+
   describe('Set verifyUntil date', () => {
     it('should set verifyUntil date for new unverified key', async () => {
       await publicKey.put({emails: [], publicKeyArmored, origin, i18n});

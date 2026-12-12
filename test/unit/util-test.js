@@ -111,6 +111,33 @@ describe('Util Unit Tests', () => {
     });
   });
 
+  describe('normalizeEmail', () => {
+    it('should lowercase an ASCII address', () => {
+      expect(util.normalizeEmail('Demo@Example.COM')).to.equal('demo@example.com');
+    });
+    it('should map a Unicode domain to its A-label', () => {
+      expect(util.normalizeEmail('Demo@BÜCHER.de')).to.equal('demo@xn--bcher-kva.de');
+    });
+    it('should keep an A-label domain', () => {
+      expect(util.normalizeEmail('demo@xn--bcher-kva.de')).to.equal('demo@xn--bcher-kva.de');
+    });
+    it('should keep the Unicode local part', () => {
+      expect(util.normalizeEmail('Dömo@bücher.de')).to.equal('dömo@xn--bcher-kva.de');
+    });
+    it('should not cut the domain at a URL delimiter', () => {
+      expect(util.normalizeEmail('demo@example.com/evil.example')).to.equal('demo@example.com/evil.example');
+    });
+    it('should not percent-decode the domain', () => {
+      expect(util.normalizeEmail('demo@ex%41mple.com')).to.equal('demo@ex%41mple.com');
+    });
+    it('should only lowercase a domain the mapper rejects', () => {
+      expect(util.normalizeEmail('Demo@XN--ZZ.com')).to.equal('demo@xn--zz.com');
+    });
+    it('should return undefined for undefined', () => {
+      expect(util.normalizeEmail(undefined)).to.be.undefined;
+    });
+  });
+
   describe('random', () => {
     it('should generate random 32 char hex string', () => {
       expect(util.random().length).to.equal(32);

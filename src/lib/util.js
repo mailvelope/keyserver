@@ -6,6 +6,11 @@
 'use strict';
 
 const crypto = require('crypto');
+const {domainToASCII} = require('url');
+
+// domainToASCII is a URL host parser that cuts at these delimiters, percent-decodes and strips
+// whitespace; nodemailer skips the mapping for such domains too
+const URL_HOST_SPECIALS = /[/\\?#%\x00-\x20\x7F]/; // eslint-disable-line no-control-regex
 
 /**
  * Checks for a valid string
@@ -86,15 +91,19 @@ exports.isNonce = function(data) {
 };
 
 /**
- * Normalize email address to lowercase.
+ * Normalize email address: lowercase the local part, map the domain with UTS #46 to ASCII.
+ * Must match the mapping nodemailer applies to the SMTP envelope recipient.
  * @param  {string} email   The email address
- * @return {string}       lowercase email address
+ * @return {string}         normalized email address
  */
 exports.normalizeEmail = function(email) {
-  if (email) {
-    email = email.toLowerCase();
+  if (!email) {
+    return email;
   }
-  return email;
+  const at = email.lastIndexOf('@');
+  const domain = email.slice(at + 1);
+  const mapped = at > 0 && !URL_HOST_SPECIALS.test(domain) && domainToASCII(domain);
+  return mapped ? `${email.slice(0, at).toLowerCase()}@${mapped}` : email.toLowerCase();
 };
 
 /**

@@ -238,6 +238,29 @@ describe('PGP Unit Tests', () => {
       expect(parsed[0].name).to.equal('safewithme testuser');
       expect(parsed[0].email).to.equal('safewithme.testuser@gmail.com');
     });
+
+    describe('with two user IDs for the same email address', () => {
+      let sameEmailKey;
+
+      beforeEach(async () => {
+        const {publicKey} = await openpgp.generateKey({
+          userIDs: [{name: 'First', email: 'Demo@example.com'}, {name: 'Second', email: 'demo@example.com'}],
+          format: 'object'
+        });
+        sameEmailKey = publicKey;
+      });
+
+      it('should return one user ID', async () => {
+        const parsed = await pgp.parseUserIds(sameEmailKey);
+        expect(parsed).to.deep.equal([{status: KEY_STATUS.valid, name: 'First', email: 'demo@example.com', verified: false}]);
+      });
+
+      it('should prefer the valid user ID', async () => {
+        sandbox.stub(pgp, 'verifyUser').onFirstCall().resolves(KEY_STATUS.expired).onSecondCall().resolves(KEY_STATUS.valid);
+        const parsed = await pgp.parseUserIds(sameEmailKey);
+        expect(parsed).to.deep.equal([{status: KEY_STATUS.valid, name: 'Second', email: 'demo@example.com', verified: false}]);
+      });
+    });
   });
 
   describe('verifyUser', () => {

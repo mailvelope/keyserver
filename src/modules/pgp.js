@@ -87,7 +87,8 @@ class PGP {
   }
 
   /**
-   * Parse user IDs and return the ones that are valid or revoked and contain an email address
+   * Parse user IDs and return the ones that are valid or revoked and contain an email address,
+   * one per email address, preferring a valid user ID
    * @param  {PublicKey} key
    * @param  {Date} verifyDate  Verify user IDs at this point in time
    * @return {Promise<Array>}   An array of user ID objects
@@ -97,13 +98,15 @@ class PGP {
     for (const user of key.users) {
       const userStatus = await this.verifyUser(user, verifyDate);
       const {email, name} = this.purify.parseUserID(user.userID);
-      if (userStatus !== KEY_STATUS.invalid && email) {
-        result.push({
-          status: userStatus,
-          name,
-          email,
-          verified: false
-        });
+      if (userStatus === KEY_STATUS.invalid || !email) {
+        continue;
+      }
+      const userId = {status: userStatus, name, email, verified: false};
+      const index = result.findIndex(existing => existing.email === email);
+      if (index === -1) {
+        result.push(userId);
+      } else if (result[index].status !== KEY_STATUS.valid && userStatus === KEY_STATUS.valid) {
+        result[index] = userId;
       }
     }
     return result;

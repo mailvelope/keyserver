@@ -3,6 +3,7 @@
 const log = require('../../src/lib/log');
 const Email = require('../../src/modules/email');
 const nodemailer = require('nodemailer');
+const util = require('../../src/lib/util');
 
 describe('Email Unit Tests', () => {
   const sandbox = sinon.createSandbox();
@@ -124,5 +125,24 @@ describe('Email Unit Tests', () => {
         expect(log.warning.called).to.be.false;
       });
     }
+
+    const userIdEmails = ['Demo@Example.COM', 'demo@BÜCHER.de', 'demo@xn--bcher-kva.de', 'demo@STRAẞE.de', 'demo@ｅｘａｍｐｌｅ.com',
+      'demo@exam\u00ADple.com', 'demo@example.com/evil.example', 'demo@ex%41mple.com', 'demo@xn--zz.com'];
+    for (const userIdEmail of userIdEmails) {
+      it(`should deliver to the normalized address of ${JSON.stringify(userIdEmail)}`, async () => {
+        const address = util.normalizeEmail(userIdEmail);
+        const info = await email.send({template, userId: {name: 'Demo', email: address, nonce: userId1.nonce}, keyId, origin});
+
+        expect(info.envelope.to).to.deep.equal([address]);
+      });
+    }
+
+    it('should deliver to the Unicode form of the normalized domain for a Unicode local part', async () => {
+      const address = util.normalizeEmail('dömo@BÜCHER.de');
+      const info = await email.send({template, userId: {name: 'Demo', email: address, nonce: userId1.nonce}, keyId, origin});
+
+      expect(address).to.equal('dömo@xn--bcher-kva.de');
+      expect(info.envelope.to).to.deep.equal(['dömo@bücher.de']);
+    });
   });
 });
