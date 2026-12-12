@@ -90,13 +90,39 @@ describe('Email Unit Tests', () => {
     it('should fail', async () => {
       sendFnStub.returns(Promise.reject(new Error('boom')));
 
-      try {
-        await email._sendHelper(mailOptions);
-      } catch (e) {
-        expect(log.error.calledOnce).to.be.true;
-        expect(e.output.statusCode).to.equal(500);
-        expect(e.message).to.match(/failed/);
-      }
+      const e = await expect(email._sendHelper(mailOptions)).to.be.rejectedWith(/failed/);
+      expect(log.error.calledOnce).to.be.true;
+      expect(e.output.statusCode).to.equal(500);
     });
+  });
+
+  describe('send with real nodemailer', () => {
+    const cases = [
+      {name: 'Victim (x(y) <evil@evil.com>)', email: 'v@victim.com'},
+      {name: 'G: (a; <evil@evil.com>)', email: 'v@victim.com'},
+      {name: 'Evil\r\nBcc: x@evil.com', email: 'v@good.com'},
+      {name: 'a, b <x@evil.com>', email: 'v@good.com'},
+      {name: `${'Long display name '.repeat(5)}<x@evil.com>`, email: 'v@mail.good.com'}
+    ];
+
+    beforeEach(() => {
+      const transporter = nodemailer.createTransport.wrappedMethod({streamTransport: true, buffer: true});
+      // streamTransport reports no SMTP response, which the success path needs
+      email._transporter = {sendMail: async options => ({...await transporter.sendMail(options), response: '250 OK'})};
+    });
+
+    for (const {name, email: address} of cases) {
+      it(`should deliver only to the stored address for name ${JSON.stringify(name)}`, async () => {
+        const info = await email.send({template, userId: {name, email: address, nonce: userId1.nonce}, keyId, origin});
+        // unfold folded header lines
+        const headers = info.message.toString().split('\r\n\r\n')[0].replace(/\r\n[ \t]+/g, ' ');
+        const toLine = headers.split('\r\n').find(line => line.startsWith('To: '));
+
+        expect(info.envelope.to).to.deep.equal([address]);
+        expect(toLine).to.be.a('string').and.satisfy(line => line.endsWith(`<${address}>`));
+        expect(headers).to.not.match(/^Bcc:/m);
+        expect(log.warning.called).to.be.false;
+      });
+    }
   });
 });
