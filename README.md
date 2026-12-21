@@ -293,7 +293,7 @@ use keyserver-test-int
 db.createUser({ user:"keyserver-user", pwd:"your_mongo_db_pwd", roles:[{ role:"readWrite", db:"keyserver-test-int" }] })
 ```
 
-Afterwards start the unit tests with `npm test`.
+Afterwards start the unit tests with `npm test`. `npm run test:email` sends real verification emails over the SMTP settings in `.env` and is not part of `npm test`.
 
 ### Production
 
