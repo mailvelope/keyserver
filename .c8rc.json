@@ -5,5 +5,5 @@
   "exclude": ["src/lib/closure-library/**", "src/static/**"],
   "reporter": ["text-summary", "json", "json-summary", "html"],
   "check-coverage": true,
-  "lines": 37
+  "lines": 90
 }
