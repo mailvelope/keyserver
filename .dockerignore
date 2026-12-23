@@ -1,0 +1,6 @@
+.env
+.git
+.github
+data
+node_modules
+test

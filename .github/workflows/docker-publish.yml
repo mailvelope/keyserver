@@ -13,6 +13,9 @@ on:
   # Run tests for any PRs.
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   # Run tests.
   # See also https://docs.docker.com/docker-hub/builds/automated-testing/
@@ -21,6 +24,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Run tests
         run: docker build . --file Dockerfile
@@ -35,8 +40,14 @@ jobs:
     # Only mailvelope/keyserver publishes images, forks and copies do not.
     if: github.event_name == 'push' && github.repository == 'mailvelope/keyserver'
 
+    permissions:
+      contents: read
+      packages: write
+
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Login to ghcr.io
         uses: docker/login-action@v2
