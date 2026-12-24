@@ -48,6 +48,7 @@
     "chai": "^6.2.2",
     "chai-as-promised": "^8.0.2",
     "eslint": "^9.39.4",
+    "fast-check": "^4.11.0",
     "globals": "^17.6.0",
     "jquery": "^3.7.1",
     "mocha": "^11.7.6",
