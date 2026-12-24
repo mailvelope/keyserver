@@ -13,7 +13,6 @@ const PGP = require('../modules/pgp');
 const DB_TYPE = 'publickey';
 const KEY_SIZE = 1; // divided by 4/3 gives binary size of key
 const MAX_UPLOAD_DATE = new Date(new Date().setDate(new Date().getDate() - config.publicKey.purgeTimeInDays)); // now - purgeTimeInDays
-const YEAR = parseInt(process.argv[2] ?? MAX_UPLOAD_DATE.getFullYear());
 
 let mongo;
 let pgp;
@@ -25,29 +24,27 @@ async function init() {
   pgp = new PGP(purify);
 }
 
-function aggregate() {
+function aggregate(year) {
   return mongo.aggregate([
-    {$match: {uploaded: {$gte: new Date(YEAR, 0, 1), $lt: new Date(YEAR + 1, 0, 1)}}},
+    {$match: {uploaded: {$gte: new Date(year, 0, 1), $lt: new Date(year + 1, 0, 1)}}},
     {$match: {uploaded: {$lt: MAX_UPLOAD_DATE}}},
     {$project: {keySize: {$binarySize: '$publicKeyArmored'}}},
     {$match: {keySize: {$gt: KEY_SIZE}}}
   ], DB_TYPE);
 }
 
-async function clean() {
+async function clean(year) {
+  let count = 0;
   try {
-    console.log(`Start cleaning year ${YEAR}...`);
+    console.log(`Start cleaning year ${year}...`);
     await init();
-    const result = await aggregate();
-    let count = 0;
+    const result = await aggregate(year);
     for await (const document of result) {
       await cleanKey(document);
       count++;
     }
-    console.log('Number of keys processed:', count);
-  } catch (e) {
-    console.log('Error while traversing keys:', e);
   } finally {
+    console.log('Number of keys processed:', count);
     await mongo.disconnect();
   }
 }
@@ -67,12 +64,20 @@ async function cleanKey({_id}) {
     }
     const publicKeyArmored = await pgp.filterKeyByUserIds(key.userIds, purified.publicKeyArmored);
     key.publicKeyArmored = publicKeyArmored;
-    await mongo.replace({_id}, key, DB_TYPE);
   } catch (e) {
     console.log('Parsing of key failed:', e.message);
     await mongo.remove({_id}, DB_TYPE);
     console.log(`Key ${key.fingerprint} removed.`);
+    return;
   }
+  await mongo.replace({_id}, key, DB_TYPE);
 }
 
-clean();
+if (require.main === module) {
+  clean(parseInt(process.argv[2] ?? MAX_UPLOAD_DATE.getFullYear(), 10)).catch(e => {
+    console.log('Error while traversing keys:', e);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = clean;
