@@ -21,7 +21,7 @@
     "test:email": "mocha --exit --require ./test/setup.mjs ./test/integration/email-test.js",
     "test:coverage": "c8 mocha --require ./test/setup.mjs --recursive ./test/unit",
     "test:coverage:changed": "node test/changed-coverage.js",
-    "test:pr": "npm run test:lint && npm run test:coverage && npm run test:coverage:changed",
+    "test:pr": "npm run test:lint && npm run test:coverage && npm run test:integration && npm run test:coverage:changed",
     "release": "npm run release:install && npm run release:archive",
     "release:install": "rm -rf node_modules/ && npm ci --production",
     "release:archive": "zip -rq release.zip package.json package-lock.json node_modules/ *.js src/ config/ locales/",
