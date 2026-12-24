@@ -2,7 +2,7 @@ import globals from "globals";
 import js from "@eslint/js";
 
 export default [{
-    ignores: ["config/mongo-init.js"]
+    ignores: ["config/mongo-init.js", "src/lib/closure-library/**"]
 }, js.configs.recommended, {
     files: ["**/*.js"],
     languageOptions: {
@@ -101,6 +101,48 @@ export default [{
     },
 },
 {
+    rules: {
+        "array-callback-return": 2,
+        "default-param-last": 2,
+        "dot-notation": 2,
+        eqeqeq: ["error", "smart"],
+        "func-style": ["error", "declaration", {
+            allowArrowFunctions: true,
+        }],
+        "logical-assignment-operators": ["error", "always", {
+            enforceForIfStatements: true,
+        }],
+        "no-else-return": 2,
+        "no-lonely-if": 2,
+        "no-nested-ternary": 2,
+        "no-throw-literal": 2,
+        "no-unneeded-ternary": 2,
+        "no-unused-expressions": 2,
+        "no-useless-call": 2,
+        "no-useless-computed-key": 2,
+        "no-useless-concat": 2,
+        "no-useless-rename": 2,
+        "operator-assignment": 2,
+        "prefer-exponentiation-operator": 2,
+        "prefer-object-has-own": 2,
+        "prefer-promise-reject-errors": 2,
+        "prefer-regex-literals": 2,
+        "prefer-rest-params": 2,
+        radix: 2,
+        yoda: 2,
+    }
+},
+{
+    files: ["src/**/*.js"],
+    rules: {
+        "no-promise-executor-return": 2,
+        "no-restricted-syntax": ["error", {
+            selector: "CallExpression[callee.property.name='then']",
+            message: "Use async/await.",
+        }],
+    }
+},
+{
     files: ["**/*.mjs"],
     languageOptions: {
         globals: {
@@ -122,5 +164,7 @@ export default [{
     },
     rules: {
         "no-shadow": 1,
+        // Chai asserts with property access, e.g. expect(x).to.be.true
+        "no-unused-expressions": 0,
     }
 }];

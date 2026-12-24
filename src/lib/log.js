@@ -6,7 +6,7 @@
 'use strict';
 
 const winston = require('winston');
-require('winston-syslog').Syslog;
+require('winston-syslog');
 const config = require('../../config/config');
 
 const logger = winston.createLogger({

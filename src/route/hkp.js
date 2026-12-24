@@ -51,9 +51,8 @@ class HKP {
         return h.response(key.publicKeyArmored)
         .header('Content-Type', 'application/pgp-keys; charset=utf-8')
         .header('Content-Disposition', 'attachment; filename=openpgp-key.asc');
-      } else {
-        return h.view('key-armored', {query: params, key});
       }
+      return h.view('key-armored', {query: params, key});
     } else if (['index', 'vindex'].includes(params.op)) {
       const VERSION = 1;
       const COUNT = 1; // number of keys

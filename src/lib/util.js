@@ -27,7 +27,7 @@ exports.isString = function(data) {
  * @return {Number|undefined}
  */
 exports.parseNumber = function(number) {
-  const integer = parseInt(number);
+  const integer = parseInt(number, 10);
   return isNaN(integer) ? undefined : integer;
 };
 
@@ -39,9 +39,8 @@ exports.parseNumber = function(number) {
 exports.isTrue = function(data) {
   if (this.isString(data)) {
     return data === 'true';
-  } else {
-    return Boolean(data);
   }
+  return Boolean(data);
 };
 
 /**
