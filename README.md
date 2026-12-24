@@ -186,7 +186,7 @@ A key is rejected if one of the following is detected:
 
 # Language & DB
 
-The server is written is in JavaScript ES2020 and runs on [Node.js](https://nodejs.org/) v18+.
+The server is written in JavaScript ES2020 and runs on [Node.js](https://nodejs.org/) v22+.
 
 It uses [MongoDB](https://www.mongodb.com/) v6.0+ or [FerretDB](https://ferretdb.com) 2.0+ (Free Software replacement for MongoDB) as its database.
 

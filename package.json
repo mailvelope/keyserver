@@ -1,13 +1,13 @@
 {
   "name": "mailvelope-keyserver",
-  "version": "4.2.2",
+  "version": "4.2.3",
   "license": "AGPL-3.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/mailvelope/keyserver.git"
   },
   "engines": {
-    "node": ">=20",
+    "node": ">=22",
     "npm": ">=10"
   },
   "scripts": {
@@ -35,7 +35,7 @@
     "dotenv": "^17.4.2",
     "ejs": "^3.1.10",
     "hapi-i18n": "^3.0.1",
-    "mongodb": "^6.21.0",
+    "mongodb": "^7.10.1",
     "nodemailer": "^10.6.3",
     "openpgp": "^5.11.3",
     "winston": "^3.19.0",
