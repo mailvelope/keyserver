@@ -215,7 +215,7 @@ mongod --config /opt/homebrew/etc/mongod.conf
 Now the mongo daemon should be running in the background. To have mongo start automatically as a background service on startup you can also do:
 
 ```shell
-brew services start mongodb
+brew services start mongodb-community@6.0
 ```
 
 Now you can use the `mongosh` CLI client to create a new test database. The username and password used here match the ones in the `.env` file. **Be sure to change them for production use**:
@@ -226,11 +226,11 @@ use keyserver-test
 db.createUser({ user:"keyserver-user", pwd:"your_mongo_db_pwd", roles:[{ role:"readWrite", db:"keyserver-test" }] })
 ```
 
-## FerrerDB
+## FerretDB
 
 You can find [instructions to install FerretDB on their website](https://docs.ferretdb.io/installation/ferretdb/).
 
-#### Purge unverfied keys with TTL (time to live) indexes
+#### Purge unverified keys with TTL (time to live) indexes
 
 Unverified keys are automatically purged after `PUBLIC_KEY_PURGE_TIME` days. The MongoDB TTLMonitor thread that is used for this purpose, runs by default every 60 seconds. To change this interval to a more appropriate value run the following admin command in the mongo shell:
 
@@ -305,13 +305,15 @@ Available settings with its environment-variable-names, possible/example values 
 
 * NODE_ENV=development|production (no default, needs to be set as environment variable)
 * LOG_LEVEL=debug|**info**|notice|warning|err|crit|alert|emerg
+* SYSLOG_HOST=syslog.example.com (send the log to this syslog server over UDP instead of the console)
+* SYSLOG_PORT=**514**
 * SERVER_HOST=**localhost**
 * PORT=**8888** (application server port)
-* BASE_URL=http://localhost:8888 (public-facing base URL)
+* BASE_URL=http://localhost:8888 (public-facing base URL, required)
 * CORS_HEADER=true [CORS headers](https://hapi.dev/api#-routeoptionscors)
 * HTTP_SECURITY_HEADER=true [security headers](https://hapi.dev/api#-routeoptionssecurity)
 * CSP_HEADER=true (add Content-Security-Policy as in src/lib/csp.js)
-* MONGO_URI=127.0.0.1:27017/keyserver
+* MONGO_URI=127.0.0.1:27017/keyserver (host, port and database, without `mongodb://` and credentials; [options of the MongoDB Node.js driver](https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/) can be appended, e.g. `?authSource=admin`; the server does not start with unknown options)
 * MONGO_USER=keyserver-user
 * MONGO_PASS=your_mongo_db_pwd
 * SMTP_HOST=smpt.your-email-provider.com
@@ -324,7 +326,7 @@ Available settings with its environment-variable-names, possible/example values 
 * SENDER_NAME="OpenPGP Key Server"
 * SENDER_EMAIL=noreply@your-key-server.net
 * PUBLIC_KEY_PURGE_TIME=**14** (number of days after which uploaded keys are deleted if they have not been verified)
-* UPLOAD_RATE_LIMIT=10 (key upload rate limit per email address in the PUBLIC_KEY_PURGE_TIME period)
+* UPLOAD_RATE_LIMIT=10 (key upload rate limit per email address in the PUBLIC_KEY_PURGE_TIME period, no limit if not set)
 
 The following variables are available to customize the filtering behavior as outlined in [Abuse resistant key server](#abuse-resistant-key-server):
 
@@ -344,7 +346,7 @@ For production you should use a service like [Amazon SES](https://aws.amazon.com
 
 ### Docker compose
 
-Docker images are built from this repository and available at ghcr. You can use the sample docker-compose.yml - review it and populate an .env file with the required [settings](#Settings) before running the server. `BASE_URL` must be set to the public-facing URL of your key server. To create the database automatically, the following parameters are needed in .env file:
+Docker images are built from this repository and available at ghcr. You can use the sample docker-compose.yml - review it and populate an .env file with the required [settings](#Settings) before running the server. The .env file is read when the container is created and is not part of the image. `BASE_URL` must be set to the public-facing URL of your key server. To create the database automatically, the following parameters are needed in .env file:
 
 ```
 BASE_URL=https://keyserver.example.com
